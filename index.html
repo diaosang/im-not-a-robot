@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>人机验证 / I'M NOT A ROBOT</title>
+<style>
+:root{
+  --bg:#0a0b0c; --bg2:#0d0f10; --panel:#101314; --line:#1d2225; --line2:#2b3236;
+  --ink:#d8d3c5; --dim:#7b7972; --dim2:#54534f;
+  --sig:#9db8a6; --sig2:#6c8a78; --warn:#c2544a; --warn2:#8f3b34;
+  --paper:#e6e0d0; --paperink:#2a251d; --paperdim:#6a6153;
+  --mono:"Cascadia Mono","Consolas","SF Mono",ui-monospace,Menlo,monospace;
+  --serif:"Songti SC","SimSun","Noto Serif SC","STSong",Georgia,serif;
+  --step:0ms;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0;min-height:100vh;background:
+    radial-gradient(120% 90% at 50% -10%, #151a1c 0%, #0a0b0c 45%, #07080a 100%);
+  color:var(--ink);font-family:var(--mono);font-size:14px;line-height:1.85;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:8;
+  background:radial-gradient(ellipse at 50% 42%,transparent 26%,rgba(0,0,0,.62) 100%);
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:9;opacity:.30;
+  background:repeating-linear-gradient(to bottom,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px);
+  mix-blend-mode:overlay;
+}
+::selection{background:#3a4a40;color:#e8e4d8}
+
+#app{position:relative;z-index:2;display:flex;flex-direction:column;min-height:100vh}
+
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:12;display:flex;align-items:center;justify-content:space-between;
+  gap:16px;padding:11px 22px;border-bottom:1px solid var(--line);
+  background:rgba(9,10,11,.90);backdrop-filter:blur(8px);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;font-size:11px;letter-spacing:.22em;color:var(--dim)}
+.brand b{font-weight:400;color:var(--ink);letter-spacing:.18em}
+.brand .en{letter-spacing:.16em;color:var(--dim2);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lamp{width:6px;height:6px;border-radius:50%;background:var(--sig2);box-shadow:0 0 8px var(--sig2);flex:none;animation:pulse 3.4s infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.hstat{display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:.14em;color:var(--dim2);white-space:nowrap}
+.hstat #clock{color:var(--dim);font-variant-numeric:tabular-nums}
+.hstat #clock.bad{color:var(--warn)}
+
+/* ---------- layout ---------- */
+main{flex:1;padding:46px 22px 96px}
+.wrap{max-width:772px;margin:0 auto}
+footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:9px 22px;border-top:1px solid var(--line);background:rgba(8,9,10,.85);
+  font-size:10.5px;letter-spacing:.16em;color:var(--dim2);
+}
+footer .fmid{color:#3f4340}
+@media (max-width:720px){
+  footer{flex-direction:column;gap:4px;align-items:flex-start;font-size:10px}
+  .brand .en{display:none}
+  main{padding:30px 18px 80px}
+}
+
+/* ---------- type ---------- */
+h1{font-size:13px;font-weight:400;letter-spacing:.34em;text-transform:uppercase;margin:0 0 6px;color:var(--ink)}
+h2{font-size:11px;font-weight:400;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);margin:0 0 26px}
+h3{font-size:13px;font-weight:400;letter-spacing:.1em;margin:34px 0 10px;color:var(--sig)}
+p{margin:0 0 14px;max-width:68ch}
+.small{font-size:12px;line-height:1.9;color:var(--dim)}
+.tiny{font-size:11px;letter-spacing:.06em;color:var(--dim2)}
+.sys{color:var(--dim)}
+.hl{color:var(--sig)}
+.warn{color:var(--warn)}
+.mono{font-family:var(--mono)}
+.serif{font-family:var(--serif)}
+.center{text-align:center}
+b,strong{font-weight:600;color:#e8e3d6}
+code{font-family:var(--mono);background:#161a1c;border:1px solid var(--line);padding:1px 6px;font-size:.92em;letter-spacing:.06em;color:var(--sig)}
+pre{
+  font-family:var(--mono);font-size:12.5px;line-height:2.05;color:var(--dim);
+  background:#0c0e0f;border:1px solid var(--line);border-left:2px solid var(--line2);
+  padding:16px 18px;overflow-x:auto;margin:16px 0 22px;white-space:pre;letter-spacing:.08em;
+}
+pre b{color:var(--ink);font-weight:400}
+blockquote{
+  margin:26px 0;padding:2px 0 2px 18px;border-left:1px solid var(--sig2);
+  font-family:var(--serif);font-size:14.5px;line-height:2.15;color:#b9c2b5;
+}
+blockquote .sig{display:block;margin-top:10px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim2)}
+
+/* ---------- lines / rules ---------- */
+.rule{height:1px;background:var(--line);margin:34px 0;border:0}
+.rule.dim{background:linear-gradient(90deg,var(--line2),transparent)}
+.dash{border:0;border-top:1px dashed var(--line2);margin:26px 0}
+
+/* ---------- buttons ---------- */
+button,.btn{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink);background:transparent;border:1px solid var(--line2);
+  padding:11px 20px;cursor:pointer;transition:.18s ease;line-height:1.4;
+  border-radius:1px;
+}
+button:hover,.btn:hover{border-color:var(--sig2);color:#eae6da;background:#121618;box-shadow:0 0 0 1px rgba(157,184,166,.12),0 0 22px -10px var(--sig)}
+button:active{transform:translateY(1px)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:1px solid var(--sig2);outline-offset:3px}
+button:disabled{opacity:.34;cursor:not-allowed;box-shadow:none}
+button.primary{border-color:#48604f;color:#dfe8dc;background:#141a16}
+button.primary:hover{background:#18201b;border-color:var(--sig)}
+button.ghost{border-color:transparent;color:var(--dim);padding:8px 10px;letter-spacing:.12em}
+button.ghost:hover{color:var(--ink);border-color:var(--line);background:transparent;box-shadow:none}
+button.danger{border-color:var(--warn2);color:#d8b3ad}
+button.danger:hover{background:#1b1110;border-color:var(--warn);box-shadow:0 0 22px -12px var(--warn)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:26px 0}
+
+/* ---------- inputs ---------- */
+input[type=text],input[type=password],textarea{
+  font-family:var(--mono);font-size:15px;letter-spacing:.22em;
+  background:#0c0e0f;color:var(--ink);border:1px solid var(--line2);
+  padding:13px 14px;width:100%;border-radius:1px;
+}
+input[type=text]::placeholder,input[type=password]::placeholder,textarea::placeholder{color:#3f4442;letter-spacing:.16em}
+textarea{letter-spacing:.04em;font-size:13px;line-height:1.9;resize:vertical;min-height:120px}
+.field{margin:18px 0 8px;max-width:420px}
+.field label{display:block;font-size:10.5px;letter-spacing:.24em;color:var(--dim2);margin-bottom:8px;text-transform:uppercase}
+input.bad{border-color:var(--warn2)}
+input.good{border-color:#41574a}
+
+/* ---------- panels ---------- */
+.panel{border:1px solid var(--line);background:linear-gradient(180deg,#0e1112,#0b0d0e);padding:22px 22px 18px;margin:22px 0}
+.panel.tight{padding:16px}
+.panel .ph{font-size:10.5px;letter-spacing:.26em;color:var(--dim2);text-transform:uppercase;margin-bottom:14px;display:flex;justify-content:space-between;gap:10px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 14px;font-size:12px}
+.kv dt{color:var(--dim2);letter-spacing:.14em}
+.kv dd{margin:0;color:var(--dim);font-variant-numeric:tabular-nums;word-break:break-all}
+.kv dd.hot{color:var(--sig)}
+@media(max-width:560px){.kv{grid-template-columns:92px 1fr}}
+
+/* ---------- doc cards ---------- */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+@media(max-width:640px){.cards{grid-template-columns:1fr}}
+.card{
+  position:relative;text-align:left;border:1px solid var(--line);background:#0d0f10;
+  padding:16px 16px 14px;cursor:pointer;transition:.18s;display:block;width:100%;
+  font-family:var(--mono);letter-spacing:0;
+}
+.card:hover{border-color:var(--line2);background:#111415;transform:translateY(-1px)}
+.card .cno{font-size:10px;letter-spacing:.26em;color:var(--dim2)}
+.card .ct{font-size:14px;color:var(--ink);margin:6px 0 4px;letter-spacing:.08em}
+.card .cs{font-size:11px;color:var(--dim2);letter-spacing:.1em}
+.card.read{border-color:#26302a}
+.card.read .cno::after{content:" · 已阅";color:var(--sig2)}
+.card.locked{opacity:.42;cursor:not-allowed}
+.card.locked:hover{transform:none;border-color:var(--line);background:#0d0f10}
+.card .unread{position:absolute;right:14px;top:14px;width:5px;height:5px;background:var(--sig);border-radius:50%;box-shadow:0 0 8px var(--sig)}
+
+/* ---------- modal ---------- */
+#modal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:22px;background:rgba(3,4,5,.86)}
+#modal.hidden{display:none}
+.paper{
+  position:relative;width:100%;max-width:700px;max-height:84vh;overflow:auto;
+  background:var(--paper);color:var(--paperink);
+  font-family:var(--serif);font-size:14.5px;line-height:2.05;
+  padding:46px 42px 52px;
+  box-shadow:0 30px 90px rgba(0,0,0,.72),inset 0 0 90px rgba(120,100,60,.10);
+  background-image:
+    radial-gradient(circle at 18% 12%,rgba(160,140,100,.10),transparent 45%),
+    radial-gradient(circle at 82% 88%,rgba(120,110,80,.09),transparent 40%);
+}
+.paper::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background:repeating-linear-gradient(0deg,rgba(90,80,60,.045) 0 1px,transparent 1px 4px);
+}
+.paper h4{margin:0 0 4px;font-size:18px;font-weight:600;letter-spacing:.06em}
+.paper .pmeta{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--paperdim);margin:0 0 26px;text-transform:uppercase}
+.paper p{margin:0 0 15px;max-width:none}
+.paper pre{
+  background:rgba(60,50,35,.07);border:0;border-left:2px solid rgba(90,75,50,.35);
+  color:#332c22;font-size:12.5px;line-height:2;letter-spacing:.14em;padding:12px 16px;
+}
+.paper blockquote{border-left:2px solid rgba(120,90,60,.4);color:#4a4030;font-size:14px;margin:24px 0}
+.paper .sig{font-family:var(--mono);color:var(--paperdim)}
+.paper .stamp{
+  position:absolute;right:34px;top:34px;transform:rotate(-7deg);
+  border:2px solid rgba(150,45,35,.5);color:rgba(150,45,35,.68);
+  font-family:var(--mono);font-size:11px;letter-spacing:.3em;padding:3px 10px;
+}
+.paper .close{
+  position:absolute;right:14px;bottom:14px;border-color:rgba(90,75,50,.4);color:#4a4030;
+  padding:7px 14px;font-size:10.5px;
+}
+.paper .close:hover{background:rgba(90,75,50,.1);color:#2a251d;box-shadow:none;border-color:rgba(90,75,50,.6)}
+.paper .seal{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--paperdim);margin-top:34px;border-top:1px dashed rgba(90,75,50,.35);padding-top:14px}
+@media(max-width:560px){.paper{padding:34px 22px 44px;font-size:13.5px}}
+
+/* ---------- misc ---------- */
+.tw{min-height:1.85em}
+.caret::after{content:"▍";color:var(--sig);animation:blink 1s steps(1) infinite;margin-left:2px}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.hidden{display:none!important}
+.fadein{animation:fadein .5s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.shake{animation:shake .38s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.err{color:var(--warn);font-size:12px;letter-spacing:.08em;margin-top:12px;min-height:1.4em}
+.ok{color:var(--sig)}
+.attempts{font-size:11px;color:var(--dim2);letter-spacing:.14em}
+.badge{display:inline-block;border:1px solid var(--line2);padding:1px 8px;font-size:10px;letter-spacing:.2em;color:var(--dim);vertical-align:middle}
+.quote-big{font-family:var(--serif);font-size:19px;line-height:2;color:#cfd8cd;margin:26px 0}
+.progressbar{display:flex;gap:5px;margin:0 0 30px}
+.progressbar i{height:2px;flex:1;background:var(--line);transition:.5s}
+.progressbar i.on{background:var(--sig2)}
+.tilegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:420px;margin:18px 0}
+.tile{aspect-ratio:1/1;border:1px solid var(--line2);background:#0c0e0f;display:grid;place-items:center;cursor:pointer;position:relative;transition:.16s;padding:8px;overflow:hidden}
+.tile:hover{border-color:var(--sig2);background:#111517}
+.tile.sel{border-color:var(--sig);background:#141b17;box-shadow:inset 0 0 24px -8px var(--sig)}
+.tile.dead{opacity:.18;pointer-events:none;filter:grayscale(1)}
+.tile svg{width:64%;height:64%;opacity:.8}
+.tile .tlabel{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:8.5px;letter-spacing:.16em;color:var(--dim2)}
+.tile .tick{position:absolute;top:4px;right:6px;font-size:11px;color:var(--sig);display:none}
+.tile.sel .tick{display:block}
+.captcha-head{display:flex;align-items:center;gap:12px;border:1px solid var(--line2);background:#0e1112;padding:14px 16px;max-width:420px;margin:10px 0}
+.captcha-head .box{width:22px;height:22px;border:1px solid var(--dim2);flex:none;display:grid;place-items:center;font-size:14px;color:var(--sig)}
+.spinner{display:inline-block;width:11px;height:11px;border:1px solid var(--sig2);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.radio{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid var(--line);background:#0d0f10;margin:8px 0;max-width:520px;cursor:pointer;transition:.16s}
+.radio:hover{border-color:var(--line2);background:#111415}
+.radio.sel{border-color:var(--sig2);background:#131a16}
+.radio .mark{width:14px;height:14px;border:1px solid var(--dim2);flex:none;margin-top:6px;display:grid;place-items:center;font-size:9px;color:var(--bg)}
+.radio.sel .mark{background:var(--sig);border-color:var(--sig)}
+.radio .rt{font-size:13px;color:var(--ink);line-height:1.8}
+.radio .rs{font-size:11px;color:var(--dim2);letter-spacing:.06em}
+.notes-panel textarea{background:#0b0d0e;border:1px solid var(--line);font-size:12.5px}
+.meter{height:3px;background:var(--line);margin:10px 0 4px;max-width:420px;position:relative;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--warn2);transition:.4s}
+.checklist{font-size:11.5px;color:var(--dim2);letter-spacing:.06em;margin:12px 0;max-width:520px}
+.checklist div{display:flex;gap:9px;padding:3px 0;transition:.3s}
+.checklist .m{width:12px;flex:none;text-align:center;color:var(--dim2)}
+.checklist .yes{color:var(--sig2)}
+.checklist .yes .m{color:var(--sig)}
+.term{font-family:var(--mono);font-size:12.5px;line-height:2.1;color:#8f9b91;white-space:pre-wrap;letter-spacing:.06em}
+.term .g{color:var(--sig)}
+.term .d{color:var(--dim2)}
+.term .r{color:var(--warn)}
+.glitch{animation:glitch .28s steps(2) 2}
+@keyframes glitch{0%{transform:translate(0);filter:none}25%{transform:translate(-2px,1px);filter:hue-rotate(40deg)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,0)}}
+.skiphint{position:fixed;right:16px;bottom:44px;z-index:11;font-size:10px;letter-spacing:.18em;color:#3d423f;cursor:pointer}
+.skiphint:hover{color:var(--dim)}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none!important;transition:none!important}
+  body::after{opacity:.14}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="brand">
+      <span class="lamp" id="lamp"></span>
+      <b>归藏</b>
+      <span>数字遗产核验中心</span>
+      <span class="en">GUIZANG DIGITAL LEGACY VERIFICATION</span>
+    </div>
+    <div class="hstat">
+      <span id="progress">核验 0 / 6</span>
+      <span id="clock">--:--:--</span>
+    </div>
+  </header>
+  <main><div class="wrap" id="stage"></div></main>
+  <footer>
+    <span id="owner">会话归属：待确认</span>
+    <span class="fmid">本页面不联网 · 进度自动保存在本机 · 无真实数据上传</span>
+    <span>GZ-1948 · v1.0</span>
+  </footer>
+</div>
+
+<div id="modal" class="hidden" role="dialog" aria-modal="true" aria-label="档案">
+  <div class="paper" id="paper">
+    <button class="close" id="mclose">关闭</button>
+    <div id="pcontent"></div>
+  </div>
+</div>
+
+<div class="skiphint hidden" id="skiphint">点击任意处跳过打字</div>
+
+<noscript><div style="padding:40px;color:#c2544a;font-family:monospace">本作品需要启用 JavaScript。</div></noscript>
+
+<script>
+"use strict";
+
+/* =========================================================
+   数据：档案、文本
+   ========================================================= */
+
+const DOCS = [
+  {
+    id: "00", no: "档案 00", title: "沈知微", sub: "1994 — 2019？",
+    body: `
+      <h4>沈知微</h4>
+      <div class="pmeta">账号持有人 · 注册于 2011-08-05 · 状态：不响应</div>
+      <p>她没有照片。头像是一块空白的灰色方块，系统分配的默认图。</p>
+      <p>注册那天是 2011 年 8 月 5 日。选这个日期的人通常没什么理由，只是随手。但她的登录记录不是随手的：此后每一年，她都在同一天回来——1 月 4 日。</p>
+      <p>2012、2013、2014、2015、2016、2017、2018、2019。</p>
+      <p>八年，同一天。像一个不写日记的人，只在墙上划一道。</p>
+      <p>她的个人简介只有一句话：</p>
+      <blockquote>我在等一个不需要名字的答案。<span class="sig">—— 沈知微</span></blockquote>
+      <p>2019 年 4 月 4 日 04:33，她最后一次通过人工核验。结果是「未通过」。</p>
+      <p>那是她在这个系统里留下的最后一条记录。此后七年，账号一直开着，像一个没关的灯。</p>
+      <div class="seal">本页面由系统自动生成 · 不包含个人身份信息</div>
+    `
+  },
+  {
+    id: "01", no: "档案 01", title: "无名的男人", sub: "1948 · 南澳大利亚 · 未解",
+    body: `
+      <h4>无名的男人</h4>
+      <div class="pmeta">Somerton Man · 1948-12-01 · 格莱内尔格，萨默顿公园海滩</div>
+      <p>1948 年 12 月 1 日清晨，一对情侣在海滩上发现了他。他穿着整齐，外套上没有标签，身上没有任何能指向身份的东西。法医判断他死于那天凌晨，死因一直没能确定。</p>
+      <p>警察在他裤腰的暗袋里找到一张卷起来的纸片。纸片上印着两个波斯语词：</p>
+      <pre>Tamám Shud</pre>
+      <p>意思是：结束了。</p>
+      <p>那张纸来自一本 1941 年基督城出版的《鲁拜集》最后一页——一本古老的诗集。书后来在一辆停在火车站附近的车里被找到。书的最后一面，有人用铅笔写下了五行大写字母：</p>
+      <pre>W RGOABABD
+M LIAOI          ← 被划掉
+WTBIMPANETP
+MLIABOAIAQC
+ITTMTSAMSTGAB</pre>
+      <p>七十八年过去了，没有一个人把它读完。</p>
+      <p>1978 年，国防部的密码专家看过之后说：符号太少，不足以给出令人满意的答案。他们甚至认为，这可能根本不是一个答案，而是一个精神状况不稳定的人写下的、没有意义的东西。</p>
+      <p>2022 年 7 月 26 日，阿德莱德大学的德里克·阿博特和谱系学家科琳·菲茨帕特里克，用从他面部石膏模型上取下的头发做了基因谱系，把名字还给了他：<b>卡尔·韦伯</b>，1905 年生于墨尔本，电气工程师，仪器制造者。</p>
+      <p>南澳警方说：谨慎乐观。他们没有正式确认。</p>
+      <p>名字有了。密码没有。</p>
+      <blockquote>他们总想先给他一个身份，好像有了身份，那五行字母就会自动读通。<br>但密码不是给人身份的东西。密码是门。<br>他站在门里面，已经七十八年了。<span class="sig">—— 沈知微</span></blockquote>
+      <div class="seal">资料来源：公开报道与警方通报 · 本页为改写，非原件</div>
+    `
+  },
+  {
+    id: "02", no: "档案 02", title: "三百四十个符号", sub: "1969 · 旧金山 · 已解",
+    body: `
+      <h4>三百四十个符号</h4>
+      <div class="pmeta">Zodiac · Z340 · 1969-11-08 · 2020-12 解开</div>
+      <p>1969 年 11 月 8 日，《旧金山纪事报》收到一封信。信里有三百四十个符号，排成 17 列、20 行。写信的人自称「黄道十二宫」。他说，这里面有他的名字。</p>
+      <p>此后的五十一年，无数人试过。有人用计算机，有人用纸笔，有人辞掉了工作。七十年代最好的一次尝试，读出来的是一堆不成立的短语，人们却把它当成答案登了报。</p>
+      <p>2020 年 12 月，三个人把它解开了：<b>戴维·奥兰查克</b>、<b>山姆·布莱克</b>、<b>亚尔·范艾克</b>。联邦调查局确认了结果。</p>
+      <p>方法不是替换。替换他们早就试过，单纯替换根本读不通。真正的方法是：<b>先把它揉乱，再读</b>。原文被分成了三段，每一段都用了一种古怪的斜向换位——像一个人把一张纸折起来、再折起来，然后才肯写字。</p>
+      <p>解开之后，第一句是：</p>
+      <pre>I HOPE YOU ARE HAVING LOTS OF FUN
+IN TRYING TO CATCH ME</pre>
+      <p>「我希望你在抓我的过程中玩得开心。」</p>
+      <blockquote>他不是一个聪明的罪犯。他是一个非常清楚人类会怎么想的人。<br>他知道我们会先试替换。他知道我们会失败。他给我们留了五十一年的游戏，然后看着我们玩。<span class="sig">—— 沈知微</span></blockquote>
+      <div class="seal">资料来源：奥兰查克、布莱克、范艾克《Z340 的解法》· FBI 确认</div>
+    `
+  },
+  {
+    id: "03", no: "档案 03", title: "被拆开的人", sub: "1996 · Usenet · 未解",
+    body: `
+      <h4>被拆开的人</h4>
+      <div class="pmeta">Markovian Parallax Denigrate · 1996-08 · 数百条帖子</div>
+      <p>1996 年 8 月，几百条帖子涌进了 Usenet，那是互联网还叫「新闻组」的年代。它们没有一句话是通的。</p>
+      <pre>McKinley Cohen Dwight Hertzog Godwin Coriolanus
+Uranus Serpens Janeiro Somali pathogenesis
+cohesion dendrite phycomycetes burette nitrate
+intimal variac …</pre>
+      <p>没有标点，没有语法，没有论点。像有人把一本百科全书撕碎，再从里面随手抓字。</p>
+      <p>发帖地址写着 <code>WORF.UWSP.EDU</code>，属于威斯康星大学史蒂文斯波因特分校。那个地址的主人是一个叫苏珊·林道尔的学生。她说不是她。后来有人认为，她的地址被人冒用了——用来给真正的发帖人挡一层。</p>
+      <p>有人说是马尔可夫链：用前一个词预测下一个词，机器照着人的语言习惯往下走。走出来的东西就是这样——每一个词都像人，连起来不是人。</p>
+      <p>2012 年，《每日点报》的凯文·莫里斯把它叫作「互联网最古老、最怪异的一个谜」。2020 年，又有人写文章说：这根本不是谜，只是当年没人注意的垃圾信息。</p>
+      <blockquote>他们争论它有没有意义的时候，从来没有人问：<br>如果一段话里每一个词都是对的，只是顺序不对呢？<br>那就不是乱码。那是一个人被拆开了。<span class="sig">—— 沈知微</span></blockquote>
+      <div class="seal">资料来源：Usenet 存档、The Daily Dot (2012)、Atlas Obscura (2017)</div>
+    `
+  },
+  {
+    id: "04", no: "档案 04", title: "四千六百二十五", sub: "1976 — 今 · 仍在播出",
+    body: `
+      <h4>四千六百二十五</h4>
+      <div class="pmeta">The Buzzer · 4625 kHz · 俄罗斯</div>
+      <p>短波，4625 千赫。二十四小时，每一天。</p>
+      <p>一个大约一点二秒的嗡声，停一秒，再响。每分钟二十一到三十四次，全天候，从不解释。</p>
+      <p>听众叫它 <b>The Buzzer</b>，嗡嗡响的东西。俄语里叫 Жужжалка。也有人叫它「末日电台」，但认真研究它的人说，它和那套系统没有关系。它更像是一个军区的通信网，一直在等一个不会来的命令。</p>
+      <p>1976 年，有人在苏联记录下它。现存最早的一段录音是 1982 年。1997 年，人们第一次听见里面有人说话——一个俄语男声，念一串代号和数字。</p>
+      <p>2010 年 9 月，发射机从波瓦罗沃搬到了圣彼得堡附近。同年 12 月它换了一个呼号。2015 年、2019 年、2020 年，又换了三次。</p>
+      <p>最古怪的一点：<b>UVB-76 这个名字，它从来没有在空中说过</b>。那是一次误听——呼号 УЗБ-76，被人听成了 UVB-76，然后全世界就这么叫了下来。</p>
+      <p>它一直在换名字。它从来没有说过自己是谁。</p>
+      <div class="row" style="margin:14px 0 6px">
+        <button class="ghost" id="buzzbtn">▶ 播放 23 秒</button>
+        <span class="tiny">合成音，按公开的节拍还原，非原始录音</span>
+      </div>
+      <blockquote>我数过。一晚上大概两万四千次。<br>每一次间隔都不到一秒，可是你听久了，会觉得间隔在变长。<br>不是它在变慢。是你在变慢。<span class="sig">—— 沈知微</span></blockquote>
+      <div class="seal">资料来源：Priyom.org、HFUnderground 收听记录 · 事实部分可查证</div>
+    `
+  },
+  {
+    id: "05", no: "档案 05", title: "三千三百零一", sub: "2012 — 2019 · 未解",
+    body: `
+      <h4>三千三百零一</h4>
+      <div class="pmeta">Cicada 3301 · 2012-01-04 · 互联网</div>
+      <p>2012 年 1 月 4 日，一张图片被贴到了 4chan。图片上只有一句话：</p>
+      <pre>Hello. We are looking for highly intelligent individuals.
+To find them, we have devised a test.</pre>
+      <p>「你好。我们在寻找非常聪明的人。为了找到他们，我们设计了一个测试。」</p>
+      <p>测试开始于一张图片，结束于五个国家的墙上。</p>
+      <p>图片里藏着东西，用的是那个年代几乎没人用的隐写工具；藏着一个网址；网址通向一张图；图后面是一段凯撒移位；移位之后是一个电话号码；电话里有一个声音，念出一句话；那句话指向一本威尔士故事集；用那本书做密码本，读出一串坐标；坐标指向五个城市；每个城市里都有一张纸贴在墙上，上面是二维码；二维码里是同一条签名。</p>
+      <p>三年，三轮测试。最后一轮至今没有人解完。</p>
+      <p>2017 年 4 月，他们发出最后一条公开消息：</p>
+      <pre>Beware false paths. Always verify PGP signature from 7A35090F.</pre>
+      <p>「当心错误的道路。请始终验证来自 7A35090F 的 PGP 签名。」</p>
+      <p>此后九年，没有一条被验证过的消息。所有自称是它的东西，都因为没有签名而不算数。</p>
+      <blockquote>它从来不解释自己在找什么样的人。<br>它只是出题。答对了的人被带走，答错了的人留在原地继续生活，<br>并告诉自己：那只是一个恶作剧。<br><br>我答对了。<br>我还在原地。<span class="sig">—— 沈知微</span></blockquote>
+      <div class="seal">资料来源：公开档案、签名消息存档（2012—2017）</div>
+    `
+  },
+  {
+    id: "06", no: "档案 06", title: "未完成", sub: "手写 · 扫描件 · 无编号",
+    body: `
+      <h4>未完成</h4>
+      <div class="pmeta">手写稿 · 扫描件 · 边缘有铅笔字</div>
+      <p>他们说密码要长，要乱，要不可能被猜中。</p>
+      <p>但密码不是给外人看的。密码是给自己回来的一条路。</p>
+      <p>我把回来的路写成了四步。四步之后就回到原处。</p>
+      <p>原处没有名字。</p>
+      <pre>HFKR   HFKR   HFKR   HFKR</pre>
+      <p>—— 后退三步，才回到我自己。</p>
+      <p style="margin-top:28px;color:#6a6153;font-size:13px">（页面边缘，铅笔，字迹很轻）</p>
+      <p style="color:#5b5346;font-size:13.5px">密码的后面，接上那个男人被发现的日子。<br>月份两位，日期两位。<br>不要年份。年份不重要。年份是给活人用的。</p>
+      <p style="text-align:right;font-family:var(--mono);letter-spacing:.2em;color:#6a6153;margin-top:26px">—— 沈知微</p>
+      <div class="seal">扫描件 · 原件下落不明 · 已于 2026-11-24 标记为「不响应」</div>
+    `
+  },
+  {
+    id: "07", no: "档案 07", title: "备用", sub: "尚未解锁",
+    lockText: "需要先通过密码策略。",
+    body: `
+      <h4>备用</h4>
+      <div class="pmeta">恢复用凭证 · 未解锁</div>
+      <p>此文件与账号的备用验证方式绑定。在您完成第三步核验之前，内容不会显示。</p>
+      <div class="seal">访问被记录</div>
+    `
+  }
+];
+
+/* ---------- 台词 ---------- */
+const TXT = {
+  boot: [
+    "正在建立会话……",
+    "读取本地时钟……",
+    "读取本地时区……",
+    "读取显示设备参数……",
+    "核对会话归属……",
+  ]
+};
+
+/* =========================================================
+   引擎：状态、时钟、打字机、模态、声音
+   ========================================================= */
+
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const stage = $("#stage");
+const LS = "gzh.v1";
+
+const DEFAULT = {
+  step: 0,            // 0 开场 1 密保 2 档案 3 密码 4 人机 5 验证码 6 终局 7 尾声
+  name: "您",
+  quiz: { q: 0, fails: 3, done: [] },
+  docs: {},
+  notes: "",
+  pw: false,
+  cap: false,
+  sms: false,
+  ending: null,
+  t0: Date.now(),
+  tz: "",
+  away: 0,
+  visits: 0
+};
+
+let state = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (typeof s !== "object" || s === null) return null;
+    return Object.assign({}, DEFAULT, s, { quiz: Object.assign({}, DEFAULT.quiz, s.quiz || {}), docs: s.docs || {} });
+  } catch (e) { return null; }
+}
+
+function save() {
+  if (!state) return;
+  state.away = awayTotal;
+  try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+}
+
+function resetAll() {
+  try { localStorage.removeItem(LS); } catch (e) {}
+  location.reload();
+}
+
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
+  { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+));
+
+/* ---------------- 环境读取（全部本地） ---------------- */
+const ENV = (function () {
+  const nav = navigator;
+  const out = {};
+  const d = new Date();
+  out.time = d.toLocaleString("zh-CN", { hour12: false });
+  try { out.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "—"; } catch (e) { out.tz = "—"; }
+  out.off = -d.getTimezoneOffset() / 60;
+  out.lang = nav.language || "—";
+  out.langs = (nav.languages || []).join(", ") || "—";
+  out.plat = (nav.userAgentData && nav.userAgentData.platform) || nav.platform || "—";
+  out.cores = nav.hardwareConcurrency || "—";
+  out.mem = nav.deviceMemory ? nav.deviceMemory + " GB" : "—";
+  out.sw = (window.screen && screen.width) || 0;
+  out.sh = (window.screen && screen.height) || 0;
+  out.dpr = window.devicePixelRatio || 1;
+  out.vw = window.innerWidth; out.vh = window.innerHeight;
+  out.touch = ("ontouchstart" in window) || (nav.maxTouchPoints > 0);
+  out.online = nav.onLine;
+  out.ua = nav.userAgent || "";
+  out.renderer = "—";
+  try {
+    const c = document.createElement("canvas");
+    const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+    if (gl) {
+      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+      if (dbg) out.renderer = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "—";
+    }
+  } catch (e) {}
+  return out;
+})();
+
+/* 电池（异步，尽力而为） */
+let batteryInfo = "—";
+if (navigator.getBattery) {
+  navigator.getBattery().then((b) => {
+    const upd = () => {
+      batteryInfo = Math.round(b.level * 100) + "%" + (b.charging ? "（充电中）" : "");
+      const n = $("#bat"); if (n) n.textContent = batteryInfo;
+    };
+    upd();
+    b.addEventListener("levelchange", upd);
+    b.addEventListener("chargingchange", upd);
+  }).catch(() => {});
+}
+
+/* ---------------- 时钟 ---------------- */
+let clockGlitchUntil = 0;
+function tickClock() {
+  const n = $("#clock");
+  if (!n) return;
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  const now = Date.now();
+  let text = hh + ":" + mm + ":" + ss;
+  if (now < clockGlitchUntil) {
+    text = (state && state.ending === "echo") ? "04:33:" + ss : "19:48:" + ss;
+    n.classList.add("bad");
+  } else {
+    n.classList.remove("bad");
+  }
+  n.textContent = text;
+}
+function glitchClock(ms) { clockGlitchUntil = Date.now() + (ms || 1400); }
+
+/* ---------------- 打字机 ---------------- */
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let skipAll = reduceMotion;
+let typingActive = 0;
+
+const skiphint = () => $("#skiphint");
+
+function armSkip() {
+  skipAll = reduceMotion;
+  const h = skiphint();
+  if (h) h.classList.remove("hidden");
+}
+function disarmSkip() {
+  const h = skiphint();
+  if (h) h.classList.add("hidden");
+}
+
+document.addEventListener("click", (e) => {
+  if (typingActive <= 0) return;
+  if (e.target.closest("button, a, input, textarea")) return;
+  skipAll = true;
+  disarmSkip();
+}, true);
+
+function typeInto(el, text, cps) {
+  cps = cps || 46;
+  return new Promise((resolve) => {
+    if (!el) { resolve(); return; }
+    typingActive++;
+    const done = () => { typingActive = Math.max(0, typingActive - 1); el.classList.remove("caret"); resolve(); };
+    if (skipAll) { el.textContent = text; done(); return; }
+    let i = 0;
+    el.classList.add("caret");
+    const step = () => {
+      if (skipAll) { el.textContent = text; done(); return; }
+      i += Math.max(1, Math.round(cps / 60));
+      el.textContent = text.slice(0, i);
+      if (i >= text.length) { done(); return; }
+      setTimeout(step, 16);
+    };
+    setTimeout(step, 30);
+  });
+}
+
+async function typeBlock(host, lines, opts) {
+  opts = opts || {};
+  const cls = opts.cls || "sys";
+  const gap = opts.gap == null ? 150 : opts.gap;
+  for (const line of lines) {
+    const p = document.createElement("p");
+    p.className = cls;
+    p.textContent = "";
+    host.appendChild(p);
+    await typeInto(p, line, opts.cps);
+    if (gap) await wait(skipAll ? 0 : gap);
+  }
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------------- 舞台 ---------------- */
+function setStage(html) {
+  skipAll = reduceMotion;
+  typingActive = 0;
+  stage.innerHTML = html;
+  stage.classList.remove("fadein");
+  void stage.offsetWidth;
+  stage.classList.add("fadein");
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+}
+
+function setProgress(n, total) {
+  const el = $("#progress");
+  if (el) el.textContent = "核验 " + n + " / " + (total || 6);
+}
+
+function setOwner(t) {
+  const el = $("#owner");
+  if (el) el.textContent = "会话归属：" + t;
+}
+
+function shake(el) {
+  if (!el) return;
+  el.classList.remove("shake");
+  void el.offsetWidth;
+  el.classList.add("shake");
+}
+
+function glitchScreen() {
+  document.body.classList.add("glitch");
+  setTimeout(() => document.body.classList.remove("glitch"), 620);
+}
+
+/* ---------------- 档案模态 ---------------- */
+let modalOpenDoc = null;
+function openDoc(id) {
+  const doc = DOCS.find((d) => d.id === id);
+  if (!doc) return;
+  if (id === "07" && !state.pw) {
+    const box = $("#pcontent");
+    $("#paper").innerHTML = '<button class="close" id="mclose">关闭</button><div id="pcontent"></div>';
+    box.innerHTML = `<h4>备用</h4><div class="pmeta">未解锁</div><p>需要先通过密码策略。此文件在第三步核验完成前不会显示。</p><div class="seal">访问尝试已被记录</div>`;
+    $("#mclose").onclick = closeDoc;
+    $("#modal").classList.remove("hidden");
+    return;
+  }
+  modalOpenDoc = id;
+  renderPaper(doc);
+  $("#modal").classList.remove("hidden");
+  if (!state.docs[id]) { state.docs[id] = 1; save(); }
+  const card = $('[data-doc="' + id + '"]');
+  if (card) { card.classList.add("read"); const u = $(".unread", card); if (u) u.remove(); }
+  refreshArchiveState();
+}
+
+function renderPaper(doc) {
+  const p = $("#paper");
+  p.innerHTML = '<button class="close" id="mclose">关闭</button><div id="pcontent"></div>';
+  const c = $("#pcontent");
+  c.innerHTML = '<div class="stamp">' + (doc.id === "07" ? "待核验" : "已归档") + "</div>" + doc.body;
+  $("#mclose").onclick = closeDoc;
+  p.scrollTop = 0;
+  const bb = $("#buzzbtn");
+  if (bb) bb.onclick = playBuzz;
+  c.querySelectorAll("[data-unlock]").forEach((b) => { b.onclick = () => { closeDoc(); unlockDoc(b.dataset.unlock); }; });
+}
+
+function closeDoc() {
+  $("#modal").classList.add("hidden");
+  modalOpenDoc = null;
+  if (typeof onDocClosed === "function") onDocClosed();
+}
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeDoc(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#modal").classList.contains("hidden")) closeDoc();
+});
+
+function refreshArchiveState() {
+  $$(".card[data-doc]").forEach((card) => {
+    const id = card.dataset.doc;
+    if (id === "07" && !state.pw) { card.classList.add("locked"); card.classList.remove("read"); return; }
+    card.classList.remove("locked");
+    if (state.docs[id]) card.classList.add("read");
+  });
+}
+
+/* ---------------- 声音（WebAudio，无外部文件） ---------------- */
+let AC = null, buzzStop = null;
+function ensureAudio() {
+  if (!AC) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    AC = new Ctx();
+  }
+  if (AC.state === "suspended") AC.resume();
+  return AC;
+}
+
+function makeBuzz(ctx) {
+  const osc = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const filt = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  const shaper = ctx.createWaveShaper();
+  osc.type = "sawtooth"; osc.frequency.value = 82;
+  osc2.type = "square"; osc2.frequency.value = 41.2;
+  filt.type = "lowpass"; filt.frequency.value = 420; filt.Q.value = 3;
+  const curve = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 2.4); }
+  shaper.curve = curve;
+  const g2 = ctx.createGain(); g2.gain.value = 0.18;
+  osc.connect(filt); osc2.connect(g2); g2.connect(filt);
+  filt.connect(shaper); shaper.connect(gain);
+  gain.gain.value = 0;
+  gain.connect(ctx.destination);
+  osc.start(); osc2.start();
+  return { osc, osc2, gain, stop: () => { try { osc.stop(); osc2.stop(); } catch (e) {} } };
+}
+
+function playBuzz() {
+  const ctx = ensureAudio(); if (!ctx) return;
+  if (buzzStop) { buzzStop(); buzzStop = null; }
+  const b = makeBuzz(ctx);
+  buzzStop = b.stop;
+  const t0 = ctx.currentTime;
+  const period = 2.3, on = 1.2;
+  let t = t0;
+  // 前 1 秒空，然后 9 个周期
+  for (let i = 0; i < 9; i++) {
+    b.gain.gain.setValueAtTime(0, t);
+    b.gain.gain.linearRampToValueAtTime(0.085, t + 0.02);
+    b.gain.gain.setValueAtTime(0.085, t + on - 0.03);
+    b.gain.gain.linearRampToValueAtTime(0, t + on);
+    t += period;
+  }
+  setTimeout(() => { b.stop(); buzzStop = null; }, 22000);
+}
+
+function blip(freq, dur, type, vol) {
+  const ctx = ensureAudio(); if (!ctx) return;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type || "sine"; o.frequency.value = freq || 440;
+  g.gain.value = 0; o.connect(g); g.connect(ctx.destination);
+  const t = ctx.currentTime;
+  g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.14));
+  o.start(t); o.stop(t + (dur || 0.14) + 0.02);
+}
+
+function soundErr() { blip(70, 0.5, "sawtooth", 0.09); blip(140, 0.2, "square", 0.03); }
+function soundOk() { blip(880, 0.09, "sine", 0.05); setTimeout(() => blip(1320, 0.14, "sine", 0.04), 90); }
+function soundTick() { blip(1600, 0.03, "square", 0.012); }
+
+/* ---------------- 离开检测 ---------------- */
+let hiddenAt = 0, awayTotal = 0, awaySegments = [];
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { hiddenAt = Date.now(); document.title = "（核验已暂停）"; }
+  else {
+    if (hiddenAt) {
+      const s = Math.round((Date.now() - hiddenAt) / 1000);
+      if (s >= 3) { awayTotal += s; awaySegments.push(s); }
+      hiddenAt = 0;
+    }
+    document.title = "人机验证 / I'M NOT A ROBOT";
+    if (typeof onReturn === "function") onReturn();
+  }
+});
+
+/* ---------------- 便签 ---------------- */
+function bindNotes() {
+  const ta = $("#notepad");
+  if (!ta) return;
+  ta.value = state.notes || "";
+  ta.addEventListener("input", () => { state.notes = ta.value; save(); });
+}
+
+/* =========================================================
+   场景 A：开场 / 会话 / 密保问题 / 档案室
+   ========================================================= */
+
+/* ---------------- 0. 开场 ---------------- */
+function sceneBoot() {
+  const prev = loadState();
+  const resumable = prev && prev.step > 0 && prev.step < 7;
+  setProgress(0, 6);
+  setOwner(resumable ? "待确认" : "待确认");
+  setStage(`
+    <div class="tiny" style="margin-bottom:26px">GUIZANG · DIGITAL LEGACY VERIFICATION · 会话编号 GZ-1948</div>
+    <h1>人机验证</h1>
+    <h2>I'M NOT A ROBOT</h2>
+
+    <div class="panel">
+      <div class="ph"><span>观前提示</span><span>READ FIRST</span></div>
+      <p class="small" style="margin-bottom:10px">这是一部恐怖推理作品。它包含：心理压迫、对真实历史悬案的引用与改写、对您本机环境信息的<b>本地</b>读取。</p>
+      <p class="small" style="margin-bottom:10px">所有读取都发生在这台设备上：时间、时区、语言、屏幕、浏览器、电池。页面<b>不发起任何网络请求</b>，不收集、不上传、不保存到云端。您可以在断网状态下玩完它。</p>
+      <p class="small" style="margin-bottom:10px">请不要输入任何真实的密码、手机号或个人身份信息。游戏里的输入框只接受游戏内的答案。</p>
+      <p class="small" style="color:var(--dim2)">虚构部分：归藏核验中心、沈知微、以及她对五起真实事件的解释，全部是创作。真实部分见通关后的资料页。</p>
+    </div>
+
+    <div class="row">
+      <button class="primary" id="go">开始核验 →</button>
+      ${resumable ? '<button id="resume">继续上次（第 ' + Math.min(prev.step, 6) + ' 步）</button>' : ""}
+      <button class="ghost" id="quit">关闭此页</button>
+    </div>
+    <p class="tiny" style="margin-top:8px">预计用时 30 分钟 · 建议戴耳机 · 建议关灯 · 建议身边有人</p>
+  `);
+
+  $("#go").onclick = () => startSession(false);
+  if (resumable) {
+    $("#resume").onclick = () => {
+      state = prev; state.visits = (state.visits || 0) + 1; save();
+      render();
+    };
+  }
+  $("#quit").onclick = () => {
+    setStage(`<div style="padding:80px 0;text-align:center">
+      <p class="sys">会话已结束。</p>
+      <p class="tiny">（关闭标签页即可。或者，继续把它开在这里。）</p>
+      <div class="row" style="justify-content:center"><button id="back">返回</button></div>
+    </div>`);
+    $("#back").onclick = sceneBoot;
+  };
+}
+
+function startSession(isResume) {
+  const init = {
+    step: 0, name: "您",
+    quiz: { q: 0, fails: 3, done: [] },
+    docs: {}, notes: "", pw: false, cap: false, sms: false, ending: null,
+    t0: Date.now(), away: 0, visits: 1
+  };
+  state = isResume && loadState() ? loadState() : init;
+  state.visits = (state.visits || 0) + 1;
+  save();
+  sceneSession();
+}
+
+/* ---------------- 1. 会话建立 ---------------- */
+async function sceneSession() {
+  setProgress(1, 6);
+  setOwner("待确认");
+  const d = new Date(Date.now() - 3 * 60000);
+  const tm = d.toLocaleString("zh-CN", { hour12: false });
+  setStage(`
+    <div class="tiny">会话建立 · 本机读取 · 不联网</div>
+    <h1 style="margin-top:14px">正在确认您是谁</h1>
+    <h2 id="sessionSub">SESSION · <span id="sid">GZ-1948-000000</span></h2>
+    <div class="kv" id="envkv"></div>
+    <div id="bootlines" style="margin-top:26px"></div>
+    <div id="emailbox" class="hidden"></div>
+  `);
+
+  let sid = "GZ-1948-" + String(Date.now()).slice(-6);
+  $("#sid").textContent = sid;
+
+  const kv = $("#envkv");
+  const rows = [
+    ["本地时间", ENV.time],
+    ["时区", ENV.tz + "（UTC" + (ENV.off >= 0 ? "+" : "") + ENV.off + "）"],
+    ["语言", ENV.lang],
+    ["平台", ENV.plat],
+    ["屏幕", ENV.sw + " × " + ENV.sh + " @ " + ENV.dpr + "x"],
+    ["渲染器", shorten(ENV.renderer, 46)],
+    ["逻辑核心", String(ENV.cores) + " 核"],
+    ["电池", batteryInfo],
+  ];
+  for (const [k, v] of rows) {
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v;
+    kv.appendChild(dt); kv.appendChild(dd);
+    await wait(skipAll ? 0 : 90);
+  }
+
+  const host = $("#bootlines");
+  armSkip();
+  await typeBlock(host, [
+    "以上信息没有离开这台设备。",
+    "我们只是读了一下。",
+    "……………………",
+    "在开始之前，请确认：您是您。"
+  ], { gap: 260 });
+  disarmSkip();
+
+  const box = $("#emailbox");
+  box.classList.remove("hidden");
+  box.innerHTML = `
+    <hr class="rule dim">
+    <div class="tiny" style="margin-bottom:12px">收件箱 · 未读 · 1</div>
+    <div class="panel">
+      <div class="ph"><span>发件人</span><span>无法验证</span></div>
+      <div class="kv" style="grid-template-columns:88px 1fr;margin-bottom:18px">
+        <dt>发件人</dt><dd>shen.zhiwei.1994@mailbox.invalid</dd>
+        <dt>收件人</dt><dd>本次会话（<span class="hl">您</span>）</dd>
+        <dt>主题</dt><dd>（无主题）</dd>
+        <dt>时间</dt><dd>${tm}　<span class="tiny">— 比现在早三分钟</span></dd>
+      </div>
+      <p class="serif" style="font-size:15px;line-height:2.1;color:#c9c4b6">
+        如果你读到这封信，说明我的账号又被打开了。<br>
+        请替我完成最后一次核验。<br>
+        不要用我的名字。用你的。
+      </p>
+      <p class="tiny" style="margin-bottom:0">—— 沈知微（该发件地址无法验证）</p>
+    </div>
+    <div class="row">
+      <button class="primary" id="accept">接受委托</button>
+      <button id="reject">拒绝</button>
+    </div>
+    <p class="tiny">您也可以什么都不做。这个页面会一直开着。</p>
+  `;
+
+  let rejects = 0;
+  $("#reject").onclick = () => {
+    rejects++;
+    soundTick();
+    if (rejects === 1) {
+      box.innerHTML = `<hr class="rule dim"><p class="sys">已记录：拒绝。</p>
+        <p class="sys">第 1 次。</p>
+        <p class="tiny">三天后您会收到同一封邮件。它的时间会比现在早三分钟。</p>
+        <div class="row"><button class="primary" id="accept">重新考虑</button><button id="reject2">仍然拒绝</button></div>`;
+      $("#accept").onclick = acceptDeal;
+      $("#reject2").onclick = () => {
+        box.innerHTML = `<hr class="rule dim"><p class="sys">已记录：拒绝。</p><p class="sys">第 2 次。</p>
+          <p class="tiny">上一次拒绝了十一次的人，后来给我写了一封回信。回信只有一句话：「我是。」</p>
+          <div class="row"><button class="primary" id="accept">接受委托</button></div>`;
+        $("#accept").onclick = acceptDeal;
+      };
+    } else {
+      box.innerHTML = `<hr class="rule dim"><p class="sys">已记录：拒绝。</p>
+        <p class="sys">系统已将该拒绝视为「暂缓」。</p>
+        <p class="tiny">委托仍然有效。</p>
+        <div class="row"><button class="primary" id="accept">接受委托</button></div>`;
+      $("#accept").onclick = acceptDeal;
+    }
+  };
+  $("#accept").onclick = acceptDeal;
+}
+
+function acceptDeal() {
+  soundOk();
+  state.step = 1;
+  save();
+  setOwner("您");
+  render();
+}
+
+function shorten(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+/* ---------------- 2. 密保问题 ---------------- */
+const QUIZ = [
+  {
+    q: "1976 年，有人在苏联按下了一个开关。此后每一个夜晚，4625 千赫上都有一个声音在响。\n到 2010 年，它换了一个名字。到 2015 年、2019 年、2020 年，它又换了三次。\n它从来没有在空中说过自己的名字。",
+    ask: "听众叫它什么？\n（英文，前面的 THE 可以省略）",
+    placeholder: "输入英文名词",
+    hints: [
+      "她在一份笔记里只写了四个字：一直在响。",
+      "4625 kHz。1976 年。一个一点二秒的嗡声，停一秒，再响。",
+      "The Buzzer。答案：BUZZER"
+    ],
+    check: (v) => {
+      const n = v.toLowerCase().replace(/[^a-z]/g, "");
+      return n === "thebuzzer" || n === "buzzer";
+    },
+    ok: "一致。",
+    why: "The Buzzer。中文听众叫它「嗡嗡声」。它从 1976 年响到现在，从没解释过自己是谁。"
+  },
+  {
+    q: "1948 年 12 月 1 日，清晨。南澳大利亚，格莱内尔格，萨默顿公园海滩。\n他躺在沙滩上，穿着一件没有标签的外套。警察在他裤腰的暗袋里找到一张卷\n起来的纸片，是从一本诗集最后一页撕下来的。\n\n那上面印着两个波斯语词。她在那页复印件下面写着：「一切结束。」",
+    ask: "请写出这两个词。\n（拉丁转写，两个词，可连写）",
+    placeholder: "两个词",
+    hints: [
+      "那本诗集是《鲁拜集》。书后来在一辆停在火车站附近的车里被找到。",
+      "书的最后一面有五行铅笔写的大写字母，七十八年没人读过。",
+      "Tamám Shud，意思是「结束了」。答案：TAMAMSHUD"
+    ],
+    check: (v) => {
+      const n = v.toLowerCase().replace(/[^a-z]/g, "");
+      return n === "tamamshud" || n === "tamam";
+    },
+    ok: "一致。",
+    why: "Tamám Shud。2022 年 7 月，人们终于给了这个男人一个名字：卡尔·韦伯。密码依然没有解开。"
+  }
+];
+
+function sceneQuiz() {
+  const q = state.quiz.q;
+  if (q >= QUIZ.length) return sceneQuizPersonal();
+  const item = QUIZ[q];
+  setProgress(1, 6);
+  setStage(`
+    <div class="tiny">身份核验 · 密保问题 · ${q + 1} / 3</div>
+    <h1 style="margin-top:14px">她留下的问题</h1>
+    <h2>SECURITY QUESTIONS</h2>
+    <div class="progressbar"><i class="on"></i><i class="${q > 0 ? "on" : ""}"></i><i></i></div>
+
+    <div class="panel">
+      <div class="ph"><span>问题 ${q + 1}</span><span>由持有人设定于 2011-08-05</span></div>
+      <p class="serif" style="font-size:15px;line-height:2.15;color:#cbc6b8">${item.q.replace(/\n/g, "<br>")}</p>
+      <p class="hl" style="margin-top:18px;font-size:13px">${item.ask.replace(/\n/g, "<br>")}</p>
+    </div>
+
+    <div class="field">
+      <label>您的回答</label>
+      <input type="text" id="ans" autocomplete="off" spellcheck="false" placeholder="${item.placeholder}">
+    </div>
+    <div class="err" id="err"></div>
+    <div class="row">
+      <button class="primary" id="submit">提交</button>
+      <button class="ghost" id="hintbtn">需要提示</button>
+      <button class="ghost" id="searchhint">我可以去查吗？</button>
+    </div>
+    <div id="hintbox"></div>
+  `);
+
+  const input = $("#ans");
+  input.focus();
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+  $("#submit").onclick = submit;
+  $("#searchhint").onclick = () => {
+    $("#hintbox").innerHTML = `<p class="tiny" style="margin-top:14px">本中心不限制您离开此页面。<br>她说：如果你需要上网才能回答，那就上网。她会等。</p>`;
+    soundTick();
+  };
+  let hintLevel = 0;
+  $("#hintbtn").onclick = () => {
+    hintLevel = Math.min(hintLevel + 1, item.hints.length);
+    $("#hintbox").innerHTML = `<p class="tiny" style="margin-top:14px;color:var(--dim)">提示 ${hintLevel} / ${item.hints.length}：${item.hints[hintLevel - 1]}</p>`;
+    soundTick();
+  };
+
+  function submit() {
+    const v = input.value.trim();
+    if (!v) { $("#err").textContent = "请输入内容。"; shake(input); return; }
+    if (item.check(v)) {
+      soundOk();
+      state.quiz.done.push(q);
+      state.quiz.q = q + 1;
+      save();
+      input.classList.add("good");
+      $("#err").innerHTML = `<span class="ok">${item.ok}</span>`;
+      setTimeout(() => {
+        setStage(`<div class="tiny">第 ${q + 1} 题</div>
+          <h1 style="margin-top:14px">一致</h1>
+          <div class="panel"><p class="serif" style="color:#cbc6b8">${item.why}</p></div>
+          <p class="sys">正在核对下一题……</p>`);
+        setTimeout(() => { render(); }, 1600);
+      }, 420);
+    } else {
+      soundErr();
+      state.quiz.fails++;
+      save();
+      input.classList.add("bad");
+      shake(input);
+      const msgs = [
+        "不一致。",
+        "不一致。她不会这样回答。",
+        "不一致。但您的回答里有三个字母是对的。",
+        "不一致。请再想想。她只写下了她知道的东西。"
+      ];
+      $("#err").textContent = msgs[Math.min(state.quiz.fails - 3, msgs.length - 1)] || msgs[0];
+      if (state.quiz.fails >= 5) {
+        $("#hintbox").innerHTML = `<p class="tiny" style="margin-top:14px;color:var(--dim)">提示：${item.hints[item.hints.length - 1]}</p>`;
+      }
+    }
+  }
+}
+
+/* 第三题：关于你 */
+function sceneQuizPersonal() {
+  setProgress(1, 6);
+  setStage(`
+    <div class="tiny">身份核验 · 密保问题 · 3 / 3</div>
+    <h1 style="margin-top:14px">最后一个问题</h1>
+    <h2>这个问题不是关于她的</h2>
+    <div class="progressbar"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+
+    <p class="serif" style="font-size:16px;line-height:2.1;color:#cbc6b8">「您上一次感到被人注视，是什么时候？」</p>
+    <div id="opts" style="margin-top:22px"></div>
+    <div class="err" id="err"></div>
+  `);
+
+  const opts = [
+    ["刚才", "就在您读这句话的时候", "已记录。核对结果：一致。您的手在被问之前就已经抬起来了。"],
+    ["一分钟以内", "", "已记录。核对结果：一致。您比多数人诚实。"],
+    ["不记得", "", "已记录。遗忘也属于本人特征。通过。"],
+    ["这不是一道题", "她没有设置这一题", "已记录。它会记住您说了这句话。"]
+  ];
+  const host = $("#opts");
+  opts.forEach(([label, sub, reply], i) => {
+    const d = document.createElement("div");
+    d.className = "radio";
+    d.innerHTML = `<div class="mark">■</div><div><div class="rt">${label}</div>${sub ? '<div class="rs">' + sub + "</div>" : ""}</div>`;
+    d.onclick = () => {
+      soundOk();
+      $$(".radio", host).forEach((x) => x.classList.remove("sel"));
+      d.classList.add("sel");
+      setTimeout(() => {
+        setStage(`<div class="tiny">第 3 题</div>
+          <h1 style="margin-top:14px">无标准答案</h1>
+          <div class="panel"><p class="serif" style="color:#cbc6b8">${reply}</p></div>
+          <p class="sys">第三题没有正确答案。这不是我们的失误。</p>
+          <p class="sys">遗忘、迟疑、否认——都属于本人特征。</p>
+          <hr class="rule dim">
+          <p class="tiny">核验进度：1 / 6</p>
+          <div class="row"><button class="primary" id="next">进入档案室</button></div>`);
+        $("#next").onclick = () => { state.step = 2; save(); render(); };
+      }, 380);
+    };
+    host.appendChild(d);
+  });
+}
+
+/* ---------------- 3. 档案室 ---------------- */
+let docClosedHook = null;
+function onDocClosed() { if (docClosedHook) { const f = docClosedHook; docClosedHook = null; f(); } }
+
+function sceneArchive() {
+  setProgress(2, 6);
+  setOwner("您");
+  const readCount = Object.keys(state.docs).filter((k) => k !== "07").length;
+  setStage(`
+    <div class="tiny">档案室 · 只读 · 已归档 ${readCount} 份</div>
+    <h1 style="margin-top:14px">她留下的东西</h1>
+    <h2>2011 — 2019 · 七个文件夹</h2>
+
+    <p class="small">这些是她在这个账号里存下来的。系统不会限制您阅读，也不会告诉您该读哪一份。</p>
+    <p class="small" style="color:var(--dim2)">她的便签贴在柜门上，只有一行字：「我要的不是答案。是你愿意读到哪一页。」</p>
+
+    <div class="cards" id="cards">
+      ${DOCS.map((d) => `
+        <button class="card ${state.docs[d.id] ? "read" : ""} ${d.id === "07" && !state.pw ? "locked" : ""}" data-doc="${d.id}">
+          ${state.docs[d.id] ? "" : '<span class="unread"></span>'}
+          <div class="cno">${d.no}</div>
+          <div class="ct">${d.title}</div>
+          <div class="cs">${d.lockText && !state.pw && d.id === "07" ? d.lockText : d.sub}</div>
+        </button>`).join("")}
+    </div>
+
+    <div class="panel tight">
+      <div class="ph"><span>记忆恢复（便签）</span><span>只保存在本机</span></div>
+      <textarea id="notepad" placeholder="写点什么。她会看见的。（这句是玩笑。本页面不联网。）" rows="3"></textarea>
+      <p class="tiny" style="margin:8px 0 0">建议：把您算出来的东西写在这里。三十年前的解谜者用的是纸。</p>
+    </div>
+
+    <hr class="rule dim">
+    <div class="row">
+      <button class="primary" id="next" disabled>继续 → 设置新密码</button>
+      <span class="tiny" id="gate">需要先读完「未完成」。（${state.docs["06"] ? "已完成" : "未读"}）</span>
+    </div>
+  `);
+
+  $$(".card[data-doc]").forEach((c) => {
+    c.onclick = () => {
+      const id = c.dataset.doc;
+      if (id === "07" && !state.pw) { openDoc(id); return; }
+      docClosedHook = refreshGate;
+      openDoc(id);
+    };
+  });
+  bindNotes();
+  refreshGate();
+
+  function refreshGate() {
+    const ok = !!state.docs["06"];
+    const b = $("#next"), g = $("#gate");
+    if (!b) return;
+    b.disabled = !ok;
+    if (g) g.textContent = ok ? "她写的东西，你已经读完了。" : "需要先读完「未完成」。";
+    if (ok) {
+      b.classList.add("primary");
+    }
+  }
+
+  $("#next").onclick = () => { state.step = 3; save(); render(); };
+}
+
+/* 供结尾解锁档案 07 */
+function unlockDoc() {
+  state.pw = true;
+  save();
+  refreshArchiveState();
+}
+
+/* =========================================================
+   场景 B：设置密码 / 人机验证 / 验证码 / 终局 / 尾声
+   ========================================================= */
+
+/* ---------------- 提示条 ---------------- */
+function toast(msg, ms) {
+  const d = document.createElement("div");
+  d.textContent = msg;
+  d.style.cssText = "position:fixed;left:18px;bottom:46px;z-index:35;max-width:min(420px,86vw);" +
+    "background:#0c0f10;border:1px solid #2b3236;border-left:2px solid #6c8a78;padding:12px 16px;" +
+    "font-size:12px;line-height:1.8;color:#b9c2b5;letter-spacing:.04em;opacity:0;transform:translateY(8px);" +
+    "transition:.5s ease;box-shadow:0 18px 50px -20px #000;font-family:var(--mono)";
+  document.body.appendChild(d);
+  requestAnimationFrame(() => { d.style.opacity = "1"; d.style.transform = "none"; });
+  setTimeout(() => { d.style.opacity = "0"; d.style.transform = "translateY(8px)"; }, ms || 9000);
+  setTimeout(() => d.remove(), (ms || 9000) + 700);
+}
+
+function onReturn() {
+  if (!state || state.step < 2 || state.step > 6) return;
+  if (awayTotal < 8) return;
+  const s = awaySegments[awaySegments.length - 1] || awayTotal;
+  const lines = {
+    2: "您离开了 " + s + " 秒。我没有跟踪您去了哪里。我只知道您回来了。",
+    3: "您离开了 " + s + " 秒。您去查 1948 了吗？",
+    4: "您离开了 " + s + " 秒。这一次，页面的标题变了。您看到了。",
+    5: "您离开了 " + s + " 秒。她当年也查过。她查了三天。",
+    6: "您离开了 " + s + " 秒。门一直开着。"
+  };
+  toast(lines[state.step] || ("您离开了 " + s + " 秒。"));
+}
+
+/* ---------------- 4. 设置密码 ---------------- */
+function scenePassword() {
+  setProgress(3, 6);
+  setStage(`
+    <div class="tiny">账号恢复 · 第三步 · 设置新密码</div>
+    <h1 style="margin-top:14px">请设置新密码</h1>
+    <h2>PASSWORD POLICY · 由持有人于 2011 年设定</h2>
+
+    <div class="panel">
+      <div class="ph"><span>策略</span><span>违反任意一条即拒绝</span></div>
+      <div class="checklist" id="rules">
+        <div data-r="len"><span class="m">·</span><span>长度恰好 8 位</span></div>
+        <div data-r="case"><span class="m">·</span><span>只允许大写字母与数字</span></div>
+        <div data-r="a"><span class="m">·</span><span>前 4 位：她回到原处时，听见的那个词</span></div>
+        <div data-r="b"><span class="m">·</span><span>后 4 位：他失去名字的那一天（月两位 + 日两位）</span></div>
+      </div>
+      <p class="tiny" style="margin-top:4px">第 3、4 条只在提交时校验。</p>
+    </div>
+
+    <div class="field">
+      <label>新密码</label>
+      <input type="text" id="pw" autocomplete="off" spellcheck="false" maxlength="12" placeholder="8 位">
+    </div>
+    <div class="meter"><i id="bar"></i></div>
+    <p class="tiny" id="strength">强度：—</p>
+
+    <div class="row">
+      <button class="primary" id="submit">提交新密码</button>
+      <button class="ghost" id="back">返回档案室</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div id="hintbox"></div>
+  `);
+
+  const input = $("#pw");
+  input.focus();
+  let fails = 0;
+
+  input.addEventListener("input", () => {
+    const v = input.value;
+    const len = v.length === 8;
+    const cs = /^[A-Z0-9]*$/.test(v);
+    setRule("len", len && v.length > 0);
+    setRule("case", cs && v.length > 0);
+    const bar = $("#bar");
+    const pct = Math.min(100, v.length / 8 * 100);
+    bar.style.width = pct + "%";
+    bar.style.background = len && cs ? "#6c8a78" : "#8f3b34";
+    const st = $("#strength");
+    if (!v) st.textContent = "强度：—";
+    else if (!len) st.textContent = "强度：不足以提交";
+    else if (!cs) st.textContent = "强度：格式错误";
+    else st.textContent = "强度：无法评估（该密码不属于您）";
+  });
+
+  function setRule(r, on) {
+    const d = $('#rules [data-r="' + r + '"]');
+    if (!d) return;
+    d.classList.toggle("yes", !!on);
+    d.querySelector(".m").textContent = on ? "✓" : "·";
+  }
+
+  $("#back").onclick = () => { state.step = 2; save(); render(); };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+  $("#submit").onclick = submit;
+
+  function submit() {
+    const v = input.value;
+    if (v.length !== 8 || !/^[A-Z0-9]*$/.test(v)) {
+      soundErr();
+      $("#err").textContent = "拒绝：不符合第 1 或第 2 条。";
+      shake(input);
+      return;
+    }
+    const a = v.slice(0, 4), b = v.slice(4);
+    const okA = a === "ECHO";
+    const okB = b === "1201";
+    if (!okA || !okB) {
+      soundErr();
+      fails++;
+      shake(input);
+      $("#err").textContent = !okA
+        ? "拒绝：第 3 条不成立。前四位不是她听见的那个词。"
+        : "拒绝：第 4 条不成立。后四位不是那一天。";
+      if (fails >= 2) {
+        $("#hintbox").innerHTML = `<p class="tiny" style="margin-top:12px;color:var(--dim)">
+          提示：${!okA
+            ? "她写下的是 HFKR，重复了四遍。她说「后退三步，才回到我自己」。字母退三步，就是那个词。"
+            : "她写：接上那个男人被发现的日子。<b>月份两位，日期两位</b>。1948-12-01。"}
+        </p>`;
+      }
+      return;
+    }
+    // 通过
+    soundOk();
+    input.classList.add("good");
+    $("#err").innerHTML = '<span class="ok">通过。</span>';
+    const seq = [
+      ["正在写入……", 700],
+      ["写入完成。", 900],
+      ["系统提示：该密码曾在 1948-12-01 被使用。", 1100],
+      ["是否覆盖原持有人的记录？", 600]
+    ];
+    const host = stage;
+    setTimeout(() => {
+      setStage(`<div class="tiny">账号恢复 · 第三步 · 设置新密码</div>
+        <h1 style="margin-top:14px">正在写入</h1>
+        <div class="term" id="term"></div>`);
+      const t = $("#term");
+      (async () => {
+        for (const [line, d] of seq) {
+          const p = document.createElement("div");
+          p.className = line.indexOf("1948") >= 0 ? "r" : "";
+          p.textContent = "> " + line;
+          t.appendChild(p);
+          await wait(skipAll ? 0 : d);
+        }
+        const b = document.createElement("div");
+        b.innerHTML = '<button class="primary" id="ow" style="margin-top:18px">覆盖</button>' +
+          '<button id="no" style="margin-top:18px;margin-left:10px">不覆盖</button>';
+        t.appendChild(b);
+        $("#ow").onclick = () => finish();
+        $("#no").onclick = () => {
+          t.insertAdjacentHTML("beforeend", '<div class="d">> 不覆盖。已保留原记录。</div>');
+          setTimeout(finish, 900);
+        };
+      })();
+    }, 500);
+
+    function finish() {
+      soundOk();
+      state.pw = true;
+      state.step = 4;
+      save();
+      setStage(`<div class="tiny">账号恢复 · 第三步 · 完成</div>
+        <h1 style="margin-top:14px">覆盖完成</h1>
+        <div class="term">
+<span class="d">> 密码已生效</span>
+<span class="d">> 原记录：无</span>
+<span class="d">> 备注：1948 年没有人登记过密码。</span>
+<span class="g">> 那一年的密码，是一张纸片。</span>
+        </div>
+        <p class="sys" style="margin-top:24px">系统记录：新密码强度——无法评估。</p>
+        <p class="sys">理由：该密码不属于您。</p>
+        <div class="row"><button class="primary" id="next">继续 → 人机验证</button></div>`);
+      $("#next").onclick = () => render();
+    }
+  }
+}
+
+/* ---------------- 5. 人机验证 ---------------- */
+const TILE_DEFS = [
+  { label: "1948", kind: "hollow" },
+  { label: "1996", kind: "solid" },
+  { label: "2012", kind: "glitch" },
+  { label: "3301", kind: "wave" },
+  { label: "4625", kind: "solid" },
+  { label: "7A35090F", kind: "qr" },
+  { label: "—", kind: "blank" },
+  { label: "—", kind: "solid" },
+  { label: "—", kind: "blank" }
+];
+
+function tileSVG(kind) {
+  const head = '<circle cx="50" cy="38" r="14" fill="none" stroke="currentColor" stroke-width="2.5"/>' +
+    '<path d="M22 86 Q22 58 50 58 Q78 58 78 86" fill="none" stroke="currentColor" stroke-width="2.5"/>';
+  const headF = '<circle cx="50" cy="38" r="14" fill="currentColor"/>' +
+    '<path d="M22 86 Q22 58 50 58 Q78 58 78 86 Z" fill="currentColor"/>';
+  let inner = "";
+  if (kind === "solid") inner = headF;
+  else if (kind === "hollow") inner = head;
+  else if (kind === "glitch") {
+    inner = headF + '<rect x="18" y="44" width="64" height="5" fill="#0c0e0f"/>' +
+      '<rect x="26" y="52" width="48" height="3" fill="#0c0e0f"/>' +
+      '<rect x="12" y="70" width="76" height="4" fill="#0c0e0f"/>';
+  } else if (kind === "wave") {
+    inner = '<path d="M8 50 Q20 30 32 50 T56 50 T80 50 T92 50" fill="none" stroke="currentColor" stroke-width="2"/>' +
+      '<path d="M8 64 Q20 44 32 64 T56 64 T80 64" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/>';
+  } else if (kind === "qr") {
+    inner = "";
+    let seed = 7;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+      if (rnd() > 0.48) inner += '<rect x="' + (20 + x * 12) + '" y="' + (16 + y * 12) + '" width="10" height="10" fill="currentColor" opacity=".8"/>';
+    }
+  } else {
+    inner = '<rect x="34" y="24" width="32" height="56" fill="none" stroke="currentColor" stroke-width="1" opacity=".35"/>';
+  }
+  return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="color:#8fa295">' + inner + "</svg>";
+}
+
+function sceneCaptcha() {
+  setProgress(4, 6);
+  setStage(`
+    <div class="tiny">核验 · 第四步 · 人机验证</div>
+    <h1 style="margin-top:14px">在继续之前</h1>
+    <h2>CAPTCHA · 本中心需要确认您不是机器</h2>
+
+    <div class="captcha-head" id="chk">
+      <div class="box" id="chkbox"></div>
+      <div style="flex:1">
+        <div style="font-size:13px;letter-spacing:.06em">我不是机器人</div>
+        <div class="tiny" style="margin-top:2px">GZ-CAPTCHA · 隐私条款 · 帮助</div>
+      </div>
+    </div>
+    <div id="caplog" class="small" style="margin-top:18px"></div>
+    <div id="caparea"></div>
+  `);
+
+  let phase = 0;
+  $("#chk").onclick = runCheck;
+
+  async function runCheck() {
+    if (phase !== 0) return;
+    phase = 1;
+    $("#chkbox").innerHTML = '<span class="spinner"></span>';
+    const log = $("#caplog");
+    const lines = [
+      "正在验证您的行为……",
+      "移动轨迹 ……………… 无（键盘 / 触屏输入）",
+      "按键间隔 ……………… 41 ms（人类范围）",
+      "历史会话 ……………… 2",
+      "生物特征 ……………… 不可用",
+      "结果：无法确认"
+    ];
+    for (const l of lines) {
+      const p = document.createElement("p");
+      p.textContent = l;
+      p.style.margin = "0 0 4px";
+      log.appendChild(p);
+      await wait(skipAll ? 0 : 520);
+    }
+    $("#chkbox").textContent = "✓";
+    $("#chkbox").style.color = "var(--sig)";
+    $("#chkbox").style.borderColor = "var(--sig2)";
+    await wait(skipAll ? 0 : 500);
+    log.innerHTML = '<p class="small" style="color:var(--sig)">请完成以下图片验证。</p>';
+    renderRound(1);
+  }
+
+  function renderRound(round) {
+    const area = $("#caparea");
+    if (round === 1) {
+      area.innerHTML = `
+        <p class="small" style="margin-top:20px">请选出所有包含<b>「人」</b>的方块。</p>
+        <div class="tilegrid" id="grid">${TILE_DEFS.map((t, i) => `
+          <div class="tile" data-i="${i}"><span class="tick">✓</span>${tileSVG(t.kind)}
+            <div class="tlabel">${t.label}</div></div>`).join("")}</div>
+        <div class="row"><button class="primary" id="v">验证</button><span class="tiny">剩余：3 次</span></div>
+      `;
+      bindGrid(() => renderRound(2));
+    } else if (round === 2) {
+      area.innerHTML = `
+        <p class="small" style="margin-top:20px">已更新：请选出所有<b>「曾经是人」</b>的方块。</p>
+        <div class="tilegrid" id="grid">${TILE_DEFS.map((t, i) => `
+          <div class="tile ${t.kind === "blank" ? "dead" : ""}" data-i="${i}"><span class="tick">✓</span>${tileSVG(t.kind)}
+            <div class="tlabel">${t.label}</div></div>`).join("")}</div>
+        <div class="row"><button class="primary" id="v">验证</button><span class="tiny">剩余：2 次</span></div>
+      `;
+      bindGrid(() => renderRound(3));
+      soundTick();
+    } else if (round === 3) {
+      area.innerHTML = `
+        <p class="small" style="margin-top:20px">已更新：请选出所有<b>「现在仍然是人」</b>的方块。</p>
+        <div class="tilegrid" id="grid">
+          <div class="tile dead" data-i="0">${tileSVG("hollow")}<div class="tlabel">1948</div></div>
+          <div class="tile dead" data-i="1">${tileSVG("solid")}<div class="tlabel">1996</div></div>
+          <div class="tile dead" data-i="2">${tileSVG("glitch")}<div class="tlabel">2012</div></div>
+          <div class="tile dead" data-i="3">${tileSVG("wave")}<div class="tlabel">3301</div></div>
+          <div class="tile live" data-i="4">${tileSVG("solid")}<div class="tlabel">您</div></div>
+          <div class="tile dead" data-i="5">${tileSVG("qr")}<div class="tlabel">7A35090F</div></div>
+          <div class="tile dead" data-i="6">${tileSVG("blank")}<div class="tlabel">—</div></div>
+          <div class="tile dead" data-i="7">${tileSVG("solid")}<div class="tlabel">—</div></div>
+          <div class="tile dead" data-i="8">${tileSVG("blank")}<div class="tlabel">—</div></div>
+        </div>
+        <div class="row"><button class="primary" id="v" disabled>验证</button><span class="tiny">剩余：1 次</span></div>
+      `;
+      const live = $("#grid .live");
+      live.onclick = () => {
+        if (live.classList.contains("sel")) return;
+        live.classList.add("sel");
+        soundOk();
+        $("#v").disabled = false;
+        setTimeout(() => {
+          live.insertAdjacentHTML("beforeend", '<div class="tlabel" style="color:var(--sig)">会话归属</div>');
+        }, 200);
+      };
+      $("#v").onclick = () => {
+        area.innerHTML = `<div class="term" style="margin-top:26px">
+<span class="d">> 正在核对会话归属……</span>
+<span class="d">> 设备：本机</span>
+<span class="d">> 时间：${new Date().toLocaleTimeString("zh-CN", { hour12: false })}</span>
+<span class="d">> 生物特征：不可用</span>
+<span class="g">> 结论：您是您。</span>
+<span class="d">> 该结论仅在本页面有效。</span>
+        </div>
+        <p class="sys" style="margin-top:24px">上一次完成此验证的会话：2019-04-04 04:33。</p>
+        <p class="sys">结果：无法确认。</p>
+        <div class="row"><button class="primary" id="next">继续 → 两步验证</button></div>`;
+        $("#next").onclick = () => { state.cap = true; state.step = 5; save(); render(); };
+      };
+    }
+  }
+
+  function bindGrid(next) {
+    const grid = $("#grid");
+    let sel = 0;
+    $$(".tile", grid).forEach((t) => {
+      t.onclick = () => {
+        if (t.classList.contains("dead")) return;
+        t.classList.toggle("sel");
+        sel += t.classList.contains("sel") ? 1 : -1;
+        soundTick();
+      };
+    });
+    $("#v").onclick = () => {
+      if (sel === 0) {
+        toast("请至少选择一块。");
+        return;
+      }
+      next();
+    };
+  }
+}
+
+/* ---------------- 6. 两步验证 ---------------- */
+function sceneSms() {
+  setProgress(5, 6);
+  const now = new Date();
+  const y = now.getFullYear() - 1948;
+  setStage(`
+    <div class="tiny">核验 · 第五步 · 两步验证</div>
+    <h1 style="margin-top:14px">验证码</h1>
+    <h2>TWO-FACTOR · 该账号已开启两步验证</h2>
+
+    <div class="panel">
+      <div class="ph"><span>短信</span><span>${y} 年前</span></div>
+      <div class="kv" style="grid-template-columns:88px 1fr;margin-bottom:16px">
+        <dt>发送方</dt><dd>+7 (495) 000-00-00　<span class="tiny">莫斯科</span></dd>
+        <dt>接收方</dt><dd>+86 138****4471</dd>
+        <dt>送达时间</dt><dd>${y} 年前 · 04:33　<span class="tiny">— 已过期，但本中心不检查时效</span></dd>
+      </div>
+      <p class="serif" style="font-size:15px;line-height:2.1;color:#cbc6b8">
+        【归藏】您的核验码为 <b>4471<span style="letter-spacing:.3em">＿＿</span></b> 。请勿转发给任何人。若非本人操作，请忽略本条短信。
+      </p>
+      <p class="tiny" style="margin-bottom:0">（原文两条下划线，长度等同于缺失的两位数字）</p>
+    </div>
+
+    <div class="panel tight">
+      <div class="ph"><span>持有人备注</span><span>2019-01-04</span></div>
+      <p class="serif" style="color:#c9c4b6;margin:0">「我用了它的频率。」</p>
+    </div>
+
+    <div class="field">
+      <label>请输入 6 位验证码</label>
+      <input type="text" id="code" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="______">
+    </div>
+    <div class="err" id="err"></div>
+    <div class="row">
+      <button class="primary" id="submit">验证</button>
+      <button class="ghost" id="resend">重新发送</button>
+      <button class="ghost" id="hintbtn">需要提示</button>
+    </div>
+    <div id="hintbox"></div>
+  `);
+
+  const input = $("#code");
+  input.focus();
+  let fails = 0;
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+  input.addEventListener("input", () => { input.value = input.value.replace(/\D/g, "").slice(0, 6); });
+
+  $("#resend").onclick = () => {
+    soundTick();
+    $("#err").textContent = "重新发送失败：该号码已停机 " + y + " 年。";
+    setTimeout(() => {
+      const e = $("#err");
+      if (e && e.textContent.indexOf("重新发送失败") === 0) e.textContent = "";
+    }, 3200);
+  };
+
+  let hint = 0;
+  $("#hintbtn").onclick = () => {
+    hint = Math.min(hint + 1, 3);
+    const hs = [
+      "她说过：不要查发送方是谁。查它在哪个频率上说话。",
+      "4625 千赫。最后两位数字，就是频率的最后两位。",
+      "447125。（前四位短信里给了，后两位是 4625 的末两位）"
+    ];
+    $("#hintbox").innerHTML = `<p class="tiny" style="margin-top:14px;color:var(--dim)">提示 ${hint} / 3：${hs[hint - 1]}</p>`;
+  };
+
+  function submit() {
+    const v = input.value;
+    if (v === "447125") {
+      soundOk();
+      input.classList.add("good");
+      $("#err").innerHTML = '<span class="ok">验证通过。</span>';
+      setTimeout(() => {
+        setStage(`<div class="tiny">核验 · 第五步 · 完成</div>
+          <h1 style="margin-top:14px">验证通过</h1>
+          <div class="term">
+<span class="d">> 验证码：正确</span>
+<span class="d">> 发送时间：${y} 年前</span>
+<span class="d">> 时效：不适用</span>
+<span class="g">> 该验证码已被使用过 1 次。</span>
+<span class="d">> 使用者：沈知微</span>
+<span class="d">> 使用时间：2019-04-04 04:33</span>
+          </div>
+          <p class="sys" style="margin-top:22px">她当年输的是同一串数字。</p>
+          <p class="sys">她没有通过。</p>
+          <div class="row"><button class="primary" id="next">继续 → 最终核验</button></div>`);
+        $("#next").onclick = () => { state.sms = true; state.step = 6; save(); render(); };
+      }, 700);
+    } else {
+      soundErr();
+      fails++;
+      shake(input);
+      $("#err").textContent = fails >= 3
+        ? "验证码错误。已为您重新计时。请不要关闭此页面。"
+        : "验证码错误。您还有 " + (4 - fails) + " 次机会。";
+      if (fails === 2) {
+        $("#hintbox").innerHTML = `<p class="tiny" style="margin-top:14px;color:var(--dim)">提示：发送方在莫斯科。她说过：我用了它的频率。</p>`;
+      }
+    }
+  }
+}
+
+/* ---------------- 7. 终局 ---------------- */
+function sceneFinal() {
+  setProgress(6, 6);
+  const now = new Date();
+  const stamp = now.toLocaleString("zh-CN", { hour12: false });
+  setStage(`
+    <div class="tiny">核验完成 · 6 / 6</div>
+    <h1 style="margin-top:14px">欢迎回来</h1>
+    <h2>ACCOUNT RESTORED</h2>
+
+    <div class="panel">
+      <div class="ph"><span>账号</span><span>状态：可访问</span></div>
+      <div class="kv">
+        <dt>用户名</dt><dd>shen.zhiwei.1994</dd>
+        <dt>注册</dt><dd>2011-08-05</dd>
+        <dt>持有人</dt><dd>沈知微</dd>
+        <dt>上次人工核验</dt><dd>2019-04-04 04:33　<span class="warn">未通过</span></dd>
+        <dt>本次核验</dt><dd class="hot">${stamp}　通过</dd>
+        <dt>会话编号</dt><dd>GZ-1948-${String(state.t0).slice(-6)}</dd>
+      </div>
+    </div>
+
+    <p class="sys">该账号已无持有人。</p>
+    <p class="sys">是否将本次核验的身份写入档案？</p>
+    <p class="tiny">写入后，您将成为新的持有人。此操作不可撤销。</p>
+
+    <div class="row">
+      <button class="primary" id="write">写入</button>
+      <button id="no">不写入</button>
+    </div>
+    <div class="err" id="err"></div>
+  `);
+
+  $("#write").onclick = () => finalQuestion();
+  $("#no").onclick = () => {
+    $("#err").textContent = "无法跳过。账号需要一位持有人。";
+    soundErr();
+  };
+}
+
+function finalQuestion() {
+  setStage(`
+    <div class="tiny">最终确认 · 1 项</div>
+    <h1 style="margin-top:14px">最后一个验证</h1>
+    <h2>请确认：您不是沈知微</h2>
+
+    <div class="captcha-head" style="max-width:560px">
+      <div class="box" style="border-color:var(--dim2)">?</div>
+      <div style="flex:1">
+        <div style="font-size:13px">请选择最符合您情况的一项</div>
+        <div class="tiny">此选择将被永久记录</div>
+      </div>
+    </div>
+
+    <div id="opts" style="margin-top:18px"></div>
+  `);
+  const opts = [
+    ["我不是沈知微", "not", "标准回答。"],
+    ["我是沈知微", "yes", "系统将修正档案。"],
+    ["我不确定", "unsure", "唯一被接受的答案。"]
+  ];
+  const host = $("#opts");
+  opts.forEach(([label, key, hint]) => {
+    const d = document.createElement("div");
+    d.className = "radio";
+    d.innerHTML = `<div class="mark">■</div><div><div class="rt">${label}</div><div class="rs">${hint}</div></div>`;
+    d.onclick = () => {
+      $$(".radio", host).forEach((x) => x.classList.remove("sel"));
+      d.classList.add("sel");
+      soundTick();
+      setTimeout(() => runEnding(key), 420);
+    };
+    host.appendChild(d);
+  });
+}
+
+async function runEnding(key) {
+  state.ending = key;
+  state.step = 7;
+  save();
+  setProgress(6, 6);
+  const y = new Date().getFullYear() - 1948;
+  const blocks = {
+    not: [
+      ["d", "> 已确认。您不是沈知微。"],
+      ["d", "> 正在写入档案……"],
+      ["d", "> 姓名：—"],
+      ["r", "> 备注：第 2 位「不是沈知微」的会话。"],
+      ["d", "> 第 1 位：2019-04-04 04:33。"],
+      ["d", "> 结果：未通过。"],
+      ["r", "> 她当时也选了这一项。"],
+      ["d", "> 系统不知道该把您放在哪里。"],
+      ["d", "> 已归档。"],
+      ["g", "> 档案编号：GZ-1948-" + String(state.t0).slice(-6)]
+    ],
+    yes: [
+      ["d", "> 已知。"],
+      ["r", "> 这与档案不符。"],
+      ["d", "> 正在修正档案……"],
+      ["d", "> 姓名：沈知微"],
+      ["d", "> 状态：不响应"],
+      ["d", "> 上次核验：2019-04-04 04:33"],
+      ["d", "> 修正完成。"],
+      ["g", "> 从今天起，这个账号由您保管。"],
+      ["d", "> 请不要更换密码。"],
+      ["r", "> 请不要让别人替您回答密保问题。"]
+    ],
+    unsure: [
+      ["d", "> 我不确定。"],
+      ["d", "> 正在解析……"],
+      ["g", "> 正确。"],
+      ["g", "> 这是唯一正确的答案。"],
+      ["d", "> 机器不会不确定。"],
+      ["d", "> 只有人会在被问到「你是谁」的时候停顿。"],
+      ["d", "> 核验中止。"],
+      ["d", "> 正在释放档案……"],
+      ["g", "> 释放完成。"],
+      ["d", "> 您不属于本系统。"],
+      ["d", "> 您从来没有属于过。"]
+    ]
+  };
+
+  setStage(`<div class="term" id="term" style="min-height:300px"></div>`);
+  const t = $("#term");
+  for (const [cls, line] of blocks[key]) {
+    const d = document.createElement("div");
+    if (cls !== "d") d.className = cls;
+    t.appendChild(d);
+    await typeInto(d, line, 34);
+    await wait(skipAll ? 0 : 260);
+  }
+  await wait(skipAll ? 100 : 1400);
+  const more = document.createElement("div");
+  more.innerHTML = `
+    <hr class="rule dim" style="margin:30px 0">
+    <div class="term">
+<span class="d">> 历史核验记录</span>
+<span class="d">> 1948 · 未返回</span>
+<span class="d">> 1996 · 未返回</span>
+<span class="d">> 2012 · 未返回</span>
+<span class="d">> ${new Date().getFullYear()} · 您</span>
+    </div>
+    <p class="sys" style="margin-top:22px">${key === "unsure"
+      ? "页面关闭后，核验记录会保留。其余不会。"
+      : "页面关闭后，核验记录会保留。"}</p>
+    <div class="row"><button class="primary" id="next">继续</button></div>`;
+  t.appendChild(more);
+  $("#next").onclick = () => sceneEpilogue(key);
+}
+
+/* ---------------- 8. 尾声 · 真实资料 ---------------- */
+function sceneEpilogue(key) {
+  const now = new Date();
+  const elapsed = Math.round((Date.now() - state.t0) / 60000);
+  const real = [
+    {
+      t: "萨默顿男子 · 1948",
+      s: "南澳大利亚 · 至今未解",
+      b: "1948 年 12 月 1 日，一名男子被发现死于格莱内尔格的萨默顿公园海滩。他身上没有任何身份证明，裤腰暗袋里有一张从《鲁拜集》上撕下的纸片，印着「Tamám Shud」（结束了）。书后封内有五行字母，至今未被解开。2022 年 7 月，研究者用基因谱系认定他为出生于墨尔本的电气工程师卡尔·韦伯；南澳警方表示「谨慎乐观」，未正式确认。"
+    },
+    {
+      t: "Z340 · 1969 → 2020",
+      s: "旧金山 · 已解",
+      b: "1969 年 11 月，《旧金山纪事报》收到一封含有 340 个符号的信，署名「黄道十二宫」。五十一年间无人解开。2020 年 12 月，戴维·奥兰查克、山姆·布莱克与亚尔·范艾克用斜向换位加替换的方法破解，FBI 确认。开头一句是：「I HOPE YOU ARE HAVING LOTS OF FUN IN TRYING TO CATCH ME」。"
+    },
+    {
+      t: "Markovian Parallax Denigrate · 1996",
+      s: "Usenet · 未解",
+      b: "1996 年 8 月，数百条没有语法、没有标点的词串被发到 Usenet 的多个新闻组，署名地址属于威斯康星大学史蒂文斯波因特分校一名学生（她否认与此有关）。有人猜测是马尔可夫链文本生成实验、聊天机器人或恶作剧。2012 年被《每日点报》称为「互联网最古老、最怪异的谜」。"
+    },
+    {
+      t: "UVB-76 · 1976 — 今",
+      s: "俄罗斯 · 仍在播出",
+      b: "4625 千赫上的短波电台，全天候播出约 1.2 秒的嗡声，间隔约 1 秒，可追溯到 1976 年。昵称 The Buzzer（俄语 Жужжалка）。它从不在空中使用「UVB-76」这个名字——该名称是呼号 УЗБ-76 的误听。呼号多次更换，2020 年 12 月起为 NZhTI。"
+    },
+    {
+      t: "Cicada 3301 · 2012 — 2017",
+      s: "互联网 · 未解",
+      b: "2012 年 1 月 4 日，一张写着「我们在寻找非常聪明的人」的图片出现在 4chan，随后是三年三轮跨国的密码与隐写谜题，2014 年那一轮至今无人解完。最后一条被 PGP 签名验证的公开消息发布于 2017 年 4 月：「Beware false paths. Always verify PGP signature from 7A35090F.」"
+    }
+  ];
+
+  setStage(`
+    <div class="tiny">归档 · 附录 · 可离线阅读</div>
+    <h1 style="margin-top:14px">真实的部分</h1>
+    <h2>FACT / 以下内容可以自行查证</h2>
+
+    <div class="panel">
+      <div class="ph"><span>本作</span><span>虚构与事实的分界</span></div>
+      <p class="small">归藏核验中心、沈知微、她的笔记、以及「这些悬案是验证题」这个说法，全部是虚构。</p>
+      <p class="small">上文的五起事件是真实的，日期、人名与结论均可查证；本作对它们做了叙事化的改写，没有声称任何未解的谜题已被解开。</p>
+      <p class="small" style="margin-bottom:0">本页面不联网，也没有向任何地方发送数据。您在本作中输入的所有内容只存在于这台设备的浏览器里。</p>
+    </div>
+
+    <div class="panel tight">
+      <div class="ph"><span>本次会话</span><span>仅本机</span></div>
+      <div class="kv">
+        <dt>开始</dt><dd>${new Date(state.t0).toLocaleString("zh-CN", { hour12: false })}</dd>
+        <dt>用时</dt><dd>${elapsed} 分钟</dd>
+        <dt>离开页面</dt><dd>${awayTotal} 秒</dd>
+        <dt>结局</dt><dd class="hot">${key === "unsure" ? "不确定" : key === "yes" ? "我是" : "我不是"}</dd>
+      </div>
+    </div>
+
+    ${real.map((r, i) => `
+      <div class="panel">
+        <div class="ph"><span>${String(i + 1).padStart(2, "0")}</span><span>${r.s}</span></div>
+        <h3 style="margin-top:0">${r.t}</h3>
+        <p class="small" style="margin-bottom:0">${r.b}</p>
+      </div>`).join("")}
+
+    <hr class="rule dim">
+    <p class="serif" style="font-size:16px;color:#c9c4b6">
+      ${key === "unsure"
+        ? "「被记录不等于被记得。<br>这一页关掉以后，没有人会知道你答对了。」"
+        : key === "yes"
+        ? "「如果你选择了成为她，请记得：<br>她从来没有说过自己是她。」"
+        : "「你说你不是她。<br>系统听见了。系统不知道这意味着什么。」"}
+    </p>
+
+    <div class="row">
+      <button class="primary" id="again">重新开始</button>
+      <button id="wipe">清除本机记录</button>
+    </div>
+    <p class="tiny" style="margin-top:26px">人机验证 · I'M NOT A ROBOT · 一部关于「你是谁」的短篇恐怖推理<br>
+    本作不含任何真实个人信息 · 建议在关闭页面前，删掉你在便签里写的东西。</p>
+  `);
+
+  $("#again").onclick = () => { try { localStorage.removeItem(LS); } catch (e) {} location.reload(); };
+  $("#wipe").onclick = () => {
+    try { localStorage.removeItem(LS); } catch (e) {}
+    $("#wipe").textContent = "已清除";
+    $("#wipe").disabled = true;
+  };
+}
+
+/* ---------------- 分发 ---------------- */
+function render() {
+  if (!state) { sceneBoot(); return; }
+  switch (state.step) {
+    case 0: sceneBoot(); break;
+    case 1: sceneQuiz(); break;
+    case 2: sceneArchive(); break;
+    case 3: scenePassword(); break;
+    case 4: sceneCaptcha(); break;
+    case 5: sceneSms(); break;
+    case 6: sceneFinal(); break;
+    case 7: sceneEpilogue(state.ending || "not"); break;
+    default: sceneBoot();
+  }
+}
+
+/* =========================================================
+   启动
+   ========================================================= */
+(function boot() {
+  // 作者自测入口：?ch=4&k=3301 可直接跳到指定步骤（不对外公开）
+  try {
+    const qs = new URLSearchParams(location.search);
+    const ch = parseInt(qs.get("ch"), 10);
+    if (qs.get("k") === "3301" && ch >= 1 && ch <= 7) {
+      state = Object.assign({}, DEFAULT, {
+        step: ch, t0: Date.now(), visits: 1,
+        docs: ch > 2 ? { "06": 1, "01": 1, "04": 1 } : {},
+        pw: ch > 3, cap: ch > 4, sms: ch > 5, ending: "not"
+      });
+      save();
+    }
+  } catch (e) {}
+  if (state && state.step > 0) { render(); } else { sceneBoot(); }
+
+  // 时钟
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  // 随机时钟故障（低频）
+  setInterval(() => {
+    if (Math.random() < 0.055 && !document.hidden) glitchClock(900);
+  }, 17000);
+
+  // 首次交互解锁音频
+  const unlock = () => { ensureAudio(); window.removeEventListener("pointerdown", unlock); };
+  window.addEventListener("pointerdown", unlock);
+
+  // 键盘彩蛋：3301
+  let buf = "";
+  document.addEventListener("keydown", (e) => {
+    if (!e.key || e.key.length !== 1) return;
+    buf = (buf + e.key).slice(-4);
+    if (buf === "3301") {
+      buf = "";
+      glitchScreen();
+      blip(330, 0.4, "triangle", 0.06);
+      toast("PGP 签名 7A35090F · 已验证。你不是它。", 7000);
+    }
+  });
+
+  // 首次进入
+  window.scrollTo(0, 0);
+  if (!(state && state.step > 0)) sceneBoot();
+
+  // 控制台
+  try {
+    console.log("%c你是从控制台进来的。", "color:#9db8a6;font-size:14px;letter-spacing:2px");
+    console.log("%c她也是。", "color:#54534f;font-size:12px");
+    console.log("%c<!-- 后退三步：KHOOR. L DP VWLOO KHUH. -->", "color:#2b3236");
+  } catch (e) {}
+})();
+</script>
+
+<!--
+  归藏 · 数字遗产核验中心 / 会话 GZ-1948
+  以下内容未经签名，请自行判断。
+
+  KHOOR. L DP VWLOO KHUH.
+  （后退三步。）
+
+  她在 2017 年 4 月读到那条消息之后写下：
+  「当心错误的道路。请始终验证签名。」
+  然后她问自己：如果我再也没有签过名，
+  那我还是不是我？
+
+  —— 本页面不联网。它不需要。
+-->
+</body>
+</html>
+
